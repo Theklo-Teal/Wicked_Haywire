@@ -23,6 +23,8 @@ class_name Flowchart
 ## Finally, graph nodes, of the class FlowchartGizmo contain a dictionary of Sockets
 ## that automatically position to respect a snapping grid.
 
+@warning_ignore("unused_signal")  # THe emitting call is within the state machine, so it isn't recognized.
+signal summon_gizmo
 
 #TODO Allow Rotating and Mirroring Graph Nodes
 #TODO Procedural Nodes
@@ -178,10 +180,10 @@ func _on_curr_state_set(val:StringName):
 	super(val)
 	if is_node_ready(): %state.text = val
 
-func _selected_changed():
+#func _selected_changed():
 	# Cancels a gizmo from being placed if clicked on a canvas gizmo.
-	var grab_gizmo = G.grabbed_buttons.get_pressed_button()
-	if grab_gizmo != null: grab_gizmo.button_pressed = false
+	#var grab_gizmo = G.grabbed_buttons.get_pressed_button()
+	#if grab_gizmo != null: grab_gizmo.button_pressed = false
 
 func _obj_movement_modulate(object, new_position:Vector2) -> Vector2:
 	if object is FlowchartPanel:
@@ -268,9 +270,7 @@ class ChartIdle extends Idle:
 						switch_state.emit("Wire")
 			elif event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
 				if me.sel_vert == null:
-					var grab_gizmo = G.grabbed_buttons.get_pressed_button()
-					if grab_gizmo != null:
-						me.add_gizmo(grab_gizmo.get_meta("name"), me.canvas_mouse())
+					me.summon_gizmo.emit()
 
 class ChartHover extends Hover:
 	static func override_state() -> StringName:
@@ -439,6 +439,8 @@ class WireBend extends State:
 
 
 func _ready() -> void:
+	randomize()
+	
 	if not OS.has_feature("debug"):
 		$state_info.hide()
 		%coord.hide()
@@ -453,6 +455,8 @@ func _ready() -> void:
 	%zoom.text = str(roundi(zoom * 100)) + " %"
 	%LineEdit.text_submitted.connect(_on_line_edit_submit)
 	$Canvas_Menu.index_pressed.connect(_on_popup_pressed)
+	
+	#gizmo_pallet["res://gizmos/misc/info_notes.tscn"] = preload("res://gizmos/misc/info_notes.tscn")
 
 func _input(event: InputEvent) -> void:
 	super(event)
@@ -507,17 +511,10 @@ func _on_origin_pressed():
 	go_to(Vector2.ZERO)
 
 func _on_popup_pressed(idx:int):
-	match $Canvas_Menu.get_item_text(idx):
-		"Info Panel":
-			add_gizmo("_info_panel", to_canvas_coord(ini_mouse))
-		"Bundle":
-			add_gizmo("_bundle", to_canvas_coord(ini_mouse))
-		"Constant":
-			add_gizmo("_constant", to_canvas_coord(ini_mouse))
-		"Gate":
-			add_gizmo("_buffer_gate", to_canvas_coord(ini_mouse))
-		"Maestro":
-			add_gizmo("_maestro", to_canvas_coord(ini_mouse))
+	var kie = to_canvas_coord(get_local_mouse_position())
+	var kiu : String = $Canvas_Menu.get_item_text(idx).to_snake_case()
+	var kio = load("res://gizmos/misc/" + kiu + ".tscn")
+	add_gizmo(kio, kie)
 
 #region Drawing
 var _visible_links : Dictionary
@@ -527,8 +524,8 @@ func _draw_back_geometry(canvas:Control, viewed_canvas_rect:Rect2):
 	_visible_links.clear()
 	
 	for joint in parti.joint.find_objects_simple(viewed_canvas_rect):
-		# We don't track GizmoSockets here. We use Gizmo search to tell if to find their links.
-		if joint is GizmoSocket: continue
+		# We don't track NetBase.Sockets here. We use Gizmo search to tell if to find their links.
+		if joint is NetBase.Socket: continue
 		if joint.layer == layer:
 			#NOTE, usually we avoid relying on joint `position` as much as we can,
 			# but we hope vias can be trusted, otherwise the repositioning by
@@ -601,9 +598,8 @@ func get_netlist() -> FlowchartNetwork.NetData:
 func set_netlist(netdata:FlowchartNetwork.NetData):
 	$Network.netlist = netdata
 
-func add_gizmo(res:String, where:=Vector2.ZERO) -> FlowchartPanel:
-	var gizmo = gizmo_pallet.get(res)
-	gizmo = gizmo.instantiate()
+func add_gizmo(scene:PackedScene, where:=Vector2.ZERO) -> FlowchartPanel:
+	var gizmo = scene.instantiate()
 	where = snap_grid(where, snap)
 	place_object(gizmo, where, parti.node)
 	$Network.register_gizmo(gizmo, layer)
@@ -636,8 +632,6 @@ func move_via(via:FlowchartVia, where:Vector2i) -> Error:
 
 #region Simulation Implementation
 signal sim_cycle_started
-signal sim_update_started
-signal sim_update_finish
 signal sim_cycle_finish
 signal auto_paused
 #signal auto_resume
@@ -645,11 +639,8 @@ signal auto_paused
 var in_a_cycle : bool = false
 var sim_paused : bool = false
 var jiffy_countdown : int = -1  # For when pausing or resuming momentarily.
-var tick_start_time : float = 0
-var tick_stop_time : float = 0
-var tick_elapse : float = 0
+var jiffy_elapse : float = 0
 var jiffies : int = 0  ## How many sim update cycles since the start of the application. It will rollover if the value goes past 64 bits.
-
 
 
 func _process(delta: float) -> void:
@@ -666,11 +657,11 @@ func _process(delta: float) -> void:
 		# Keep number above threshold if it wraps around the larges possible int.
 		if _mouse_stopped_frames < 0: _mouse_stopped_frames = _MOUSE_MOVE_THRESHOLD
 	
-	tick_stop_time = Time.get_ticks_usec()
+	jiffy_elapse += delta
 	if not in_a_cycle:  # Prevent calling _on_sim_update() while still updating.
-		tick_elapse = (tick_stop_time - tick_start_time) / 1_000_000.0
-		if tick_elapse > update_rate: # Wait for a tick duration to pass before updating.
-			tick_start_time = Time.get_ticks_usec()
+		if jiffy_elapse > update_rate and not sim_paused: # Wait for a tick duration to pass before updating.
+			jiffy_elapse = 0.0
+			jiffies += 1
 			_on_sim_update()
 
 
@@ -689,21 +680,15 @@ func reset_sim():
 func _on_sim_update():
 	in_a_cycle = true
 	sim_cycle_started.emit()
-	$Network.sim_cycle_begin()
-	G.jiffy_noise = jiffies ^ Time.get_ticks_usec()  ## Set the noise value for a given jiffy.
 	
-	if not sim_paused:
-		if jiffy_countdown == 0:
-			pause_sim()
-			auto_paused.emit()
-		elif jiffy_countdown > 0: jiffy_countdown -= 1
-		
-		sim_update_started.emit()
-		jiffies += 1
-		await $Network.sim_cycle_update()
-		sim_update_finish.emit()
+	if jiffy_countdown == 0:
+		pause_sim()
+		auto_paused.emit()
+		return
+	elif jiffy_countdown > 0: jiffy_countdown -= 1
 	
-	$Network.sim_cycle_finish()
+	await $Network.sim_update(self)
 	sim_cycle_finish.emit()
+	
 	in_a_cycle = false
 #endregion

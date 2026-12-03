@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://cyatij4rrblbf"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_74oyp"]
+bg_color = Color(0.5490374, 0.5370473, 0.39677528, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="GDScript" id="GDScript_qhw36"]
+script/source = "extends Panel
+
+@export var button : StyleBoxFlat
+
+var state : bool : 
+	set(val):
+		state = val
+		queue_redraw()
+
+func _draw() -> void:
+	var pos = size.x - size.x * 0.4 if state else 0.0
+	draw_style_box(button, Rect2(
+			Vector2(pos, 0),
+			Vector2(size.x * 0.4, size.y)
+			)
+		)
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.is_pressed():
+			state = not state 
+		else:
+			state = state
+	if event is InputEventMouseMotion:
+		pass
+"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_iyqxc"]
+bg_color = Color(0.6775828, 0.5984888, 0.28091595, 1)
+border_width_right = 12
+border_width_bottom = 12
+border_color = Color(0.18000484, 0.18000492, 0.18000472, 1)
+border_blend = true
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="SwitchForm" type="Panel" unique_id=368264447]
+theme_override_styles/panel = SubResource("StyleBoxFlat_74oyp")
+script = SubResource("GDScript_qhw36")
+button = SubResource("StyleBoxFlat_iyqxc")

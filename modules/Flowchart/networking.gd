@@ -10,24 +10,19 @@ class_name FlowchartNetwork
 
 @export var netlist : NetData : 
 	set(val):
-		if val == null: return
+		if val == null:
+			netlist = NetData.new()
+			return
 		netlist = val
-		rebuild_network()
 
-#TODO What if bridges overlap? They need to be merged.
-func bridge_ports(...ports):
-	var bridge : Bridge
-	for port in ports:
-		if port.bridge is Bridge:
-			bridge = port.bridge
-			break
-	
-	if bridge == null:
-		bridge = Bridge.new()
-	netlist.bridges.append(bridge)
-	
-	for port in ports:
-		port.bridge = bridge
+func port_new(port_name:StringName) -> Port:
+	var port = port_classes[port_name].new()
+	port.bridge = Bridge.new()
+	netlist.ports.append(port)
+	netlist.bridges.append(port.bridge)
+	return port
+func link_new(link_name:StringName) -> Port:
+	return link_classes[link_name].new()
 
 func _init() -> void:
 	super()
@@ -46,59 +41,52 @@ func update_ports(port:Port=null, ...vertices):
 		for each : NetVert in crawl.iter_finds:
 			each.port = port if port != null else crawl.root[each].port
 
-## Search the whole [code]netlist[/code] to figure out [code]ports[/code].
-func rebuild_network():
-	print("Rebuilding Network")
-	update_ports.callv([null] + netlist.sockets.keys())
 
 #region Simulation Stuff
-signal sim_update_done
-signal sim_cycle_begun
 signal sim_cycle_finished
 signal sim_reset
 
 func reset_simulation():
-	rebuild_network()
 	sim_reset.emit()
 
-func sim_cycle_begin():
-	_sim_cycle_begin()
-	sim_cycle_begun.emit()
+var jiffy_noise : int  ## A random number replaced every jiffy, you may take to have consistent electronic noise across sockets and gizmos.
 
-func sim_cycle_update():
+func sim_update(chart : Flowchart):
+	jiffy_noise = chart.jiffies ^ Time.get_ticks_usec()
+	
 	for layer in netlist.gizmos:
 		for gizmo : FlowchartPanel in netlist.gizmos[layer]:
-			await gizmo.sim_update(self)
+			gizmo.sim_update(self)
+	
+	for port in netlist.ports:
+		var aggre = port.bridge.aggregate.filter(func(a): return a != null)
+		if aggre.is_empty(): continue
+		port.integrate.callv([self] + aggre)
 	
 	for bridge in netlist.bridges:
-		var aggre : Array = bridge.aggregate.values().filter(func(a): return a != null)
-		if aggre.is_empty(): continue
-		for sock in bridge.aggregate:
-			sock.port.integrate.callv(aggre)
 		bridge.aggregate.clear()
-	sim_update_done.emit()
-
-func sim_cycle_finish():
-	_sim_cycle_finish()
+	
 	sim_cycle_finished.emit()
 
-func _sim_cycle_begin():
-	pass
-func _sim_cycle_finish():
-	pass
-
-func port_new(port_name:StringName) -> Port:
-	var port = port_classes[port_name].new()
-	sim_reset.connect(port.reset, CONNECT_PERSIST)
-	port.bridge = Bridge.new()
-	netlist.bridges.append(port.bridge)
-	return port
-func link_new(link_name:StringName) -> Port:
-	return link_classes[link_name].new()
 #endregion
 
 
 #region Graph Editing Stuff
+
+#TODO What if bridges overlap? They need to be merged.
+func bridge_ports(...ports):
+	var bridge : Bridge
+	for port in ports:
+		if port.bridge is Bridge:
+			bridge = port.bridge
+			break
+	
+	if bridge == null:
+		bridge = Bridge.new()
+	netlist.bridges.append(bridge)
+	
+	for port in ports:
+		port.bridge = bridge
 
 func register_gizmo(gizmo:FlowchartPanel, layer:int):
 	netlist.gizmos.get_or_add(layer, []).append(gizmo)
@@ -140,7 +128,7 @@ func add_vert(vert:NetVert, coord:Vector2i, layer:int):
 func move_vert(vert:NetVert, where:Vector2i) -> Error:
 	#NOTE This doesn't update the SpatialPartition information about the vert.
 	# You have to also update the partition after calling this function.
-	if vert is GizmoSocket: return ERR_INVALID_PARAMETER
+	if vert is NetBase.Socket: return ERR_INVALID_PARAMETER
 	var cell_from = Vector3i(vert.coord.x, vert.coord.y, vert.layer)
 	var cell_to = Vector3i(where.x, where.y, vert.layer)
 	netlist.vias.erase(cell_from)
@@ -159,7 +147,7 @@ func rem_vert(vert:NetVert):
 		unlink_verts(vert, other)
 	
 	netlist.verts.erase(vert_id)
-	if vert is GizmoSocket:
+	if vert is NetBase.Socket:
 		netlist.sockets.erase(vert)
 	else:
 		netlist.vias.erase(Vector3i(vert.coord.x, vert.coord.y, vert.layer))

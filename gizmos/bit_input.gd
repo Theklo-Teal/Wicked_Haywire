@@ -1,62 +1,48 @@
 @tool
-extends GizmoSocket
+extends SocketButton
 class_name BitInput
 
 enum {
 	NONE,
 	PULL_DN,
-	PULL_UP,
-	INVERT
+	PULL_UP
 }
 
-@export_enum("None", "Pull Down", "Pull Up", "Invert") var variant : int
-@export var bitwidth : int = 1 : 
-	set(val):
-		bitwidth = clamp(val, 1, 32)
+@export_enum("None","Pull Down", "Pull Up") var modifier : int
 
 func _init() -> void:
 	super()
-	mode = SINK
 	toggle = true
 	port_class = &"BitPort"
 	accepted_port = [&"BitPort"]
 
-func mouse_press():
-	variant = (variant + 1) % 4
-	pressed = variant == INVERT
-func mouse_release():
-	# Clear default behavior.
-	return
+func draw(chart:Flowchart, canvas:Control, where:Vector2):
+	if chart == null: super(chart, canvas, where); return
+	var color = Color.DARK_GRAY
+	@warning_ignore("incompatible_ternary")
+	var hover_offset = chart._via_hole if hover else 0
+	var thick = chart._joint_rad - chart._via_hole + hover_offset
+	var radius = chart._joint_rad + hover_offset - thick / 2.0
+	
+	var polyline := [
+		where + Vector2(0, -radius),
+		where + Vector2(radius, 0),
+		where + Vector2(0, radius),
+		where + Vector2(-radius, 0),
+	]
+	if pressed and show_state:
+		canvas.draw_colored_polygon(polyline, color)
+	else:
+		#polyline = Geometry2D.offset_polyline(polyline, radius,Geometry2D.JOIN_SQUARE)
+		canvas.draw_polyline(polyline + [polyline[0]], color, thick)
 
-
-## This applies socket options to BitData before extracting information of
-## interest from it.
-func read_int() -> int:
-	var val : Electronics.BitData = port.value.duplicate()
-	val.width = bitwidth
-	match variant:
-		PULL_DN:
-			val.down = val.maxval
-			val.up = 0
-		PULL_UP:
-			val.down = 0
-			val.up = val.maxval
-		INVERT:
-			val.bits = val.bits ^ val.maxval
-	var result = val.to_int()
-	_has_read(result)
-	has_read.emit(result)
-	return result
-
-## Returns the bool state of the given bit.
-func read_bool(digit:int=0) -> bool:
-	return ((read_int() >> digit) & 1) > 0
-
-## Returns the bool state of all bits.
-func read_array() -> Array[bool]:
-	var arr : Array[bool]
-	var val = read_int()
-	for i in range(bitwidth):
-		arr.append((val & 1) > 0)
-		val = val >> 1
-	return arr
+#func _read(pack:BitData):
+	#var mask = Electronics.msb_bit_mask(pack.data)
+	#if pressed:
+		#pack.data = Electronics.invert_max(pack.data, mask )
+	#match modifier:
+		#PULL_UP:
+			#pack.up = mask
+		#PULL_DN:
+			#pack.down = mask
+	#return pack

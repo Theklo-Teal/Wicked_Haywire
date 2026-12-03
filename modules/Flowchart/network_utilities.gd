@@ -16,6 +16,7 @@ class NetData extends Resource:
 	@export_storage var links : Dictionary[int, Link]  ## The key is the XOR of hashes of two joints. The value is the Link instance representing that. 	
 	@export_storage var gizmos : Dictionary[int, Array]  ## An array of Gizmo for a given layer.
 	@export_storage var sockets : Dictionary[NetVert, FlowchartGizmo]  ## Which Gizmo are sockets found?
+	@export_storage var ports : Array[Port]
 	@export_storage var bridges : Array[Bridge]
 	
 	

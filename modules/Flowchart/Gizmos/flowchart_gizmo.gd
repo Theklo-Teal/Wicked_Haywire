@@ -2,7 +2,7 @@
 extends FlowchartPanel
 class_name FlowchartGizmo
 
-## A FlowchartPanel that carries and handles GizmoSockets, allowing them emit and 
+## A FlowchartPanel that carries and handles SocketButtons, allowing them emit and 
 ## receive signals in the simulation system.[br]
 ## Sockets are grouped by sharing [code]GizmoCluster[/code] which have their own
 ## coordinate.[br]
@@ -22,7 +22,7 @@ class_name FlowchartGizmo
 		dwell = max(0, val)
 #NOTE: The terminology of "stock", "inflow" and "outflow" refers to processes with memory from System Theory.
 var _stocks : Dictionary[int, Array]  # Values read from sockets, stored as `_Query` instances, that are being delayed.
-var _queries : Dictionary[GizmoSocket, int]  # When was a socket last sampled? Given a `dwell` period, this might inhibit further inflow.
+var _queries : Dictionary[SocketButton, int]  # When was a socket last sampled? Given a `dwell` period, this might inhibit further inflow.
 
 class _Query:
 	var value  # A value read from a socket that's waiting in a stock.
@@ -35,7 +35,7 @@ class _Query:
 ## Samples a value from a socket using the given method of the socket. Calling this function
 ## instead of calling the method on the socket directly, using this function allows
 ## delay mechanisms to act.
-func inflow(socket:GizmoSocket, method:StringName, ...args):
+func inflow(socket:SocketButton, method:StringName, ...args):
 	if owner.jiffies - _queries.get(socket, 0) < dwell: return  # Inhibit sampling if already sampled within dwell time.
 	var query_id = hash(socket) ^ hash(method)
 	var fifo = _stocks.get_or_add(query_id, [])
@@ -45,7 +45,7 @@ func inflow(socket:GizmoSocket, method:StringName, ...args):
 
 ## Retrieve the value of a socket which duration has surpassed delay. If no input is
 ## available, you may provide a default response.
-func outflow(socket:GizmoSocket, method:StringName, default:=0):
+func outflow(socket:SocketButton, method:StringName, default:=0):
 	var query_id = hash(socket) ^ hash(method)
 	var fifo : Array = _stocks.get(query_id, [])
 	if fifo.is_empty(): return default
@@ -59,13 +59,13 @@ func outflow(socket:GizmoSocket, method:StringName, default:=0):
 	return fifo[0].value
 #endregion
 
-@export var sockets : Dictionary[GizmoSocket, Cluster] :  ## GizmoSockets and the cluster they belong to.
+@export var sockets : Dictionary[SocketButton, Cluster] :  ## SocketButtons and the cluster they belong to.
 	set(val):
 		queue_redraw()
 		sockets = val
 		_update_sockdex()
 
-var _sockdex : Dictionary[Vector2i, GizmoSocket]  # Back reference to find which socket is in at certain local grid coord. Coordinates are wrapped, so if they are negative in [code]sockets[/code] they will be positive here.
+var _sockdex : Dictionary[Vector2i, SocketButton]  # Back reference to find which socket is in at certain local grid coord. Coordinates are wrapped, so if they are negative in [code]sockets[/code] they will be positive here.
 func _update_sockdex():
 	queue_redraw()
 	_sockdex.clear()
@@ -183,7 +183,7 @@ func _on_mouse_stopped():
 func _on_mouse_started():
 	pass
 
-var hover_socket : GizmoSocket : 
+var hover_socket : SocketButton : 
 	set(val):
 		if val == hover_socket: return # Only care if value actually changed
 		queue_redraw() 
@@ -212,28 +212,28 @@ func _draw() -> void:
 
 #region Socket Managment
 @warning_ignore("unused_parameter")
-func _on_socket_pressed(socket:GizmoSocket):
+func _on_socket_pressed(socket:SocketButton):
 	pass
 @warning_ignore("unused_parameter")
-func _on_socket_released(socket:GizmoSocket):
+func _on_socket_released(socket:SocketButton):
 	pass
 
-func local_socket_coord(sock:GizmoSocket=null) -> Vector2i:
+func local_socket_coord(sock:SocketButton=null) -> Vector2i:
 	if sock == null: sock = hover_socket
 	if not sock in sockets: return Vector2i.ZERO
 	var cluster = sockets[sock]
 	return cluster.transform_coord(sock.coord, get_bound_coord)
 
-func local_socket_position(sock:GizmoSocket=null) -> Vector2:
+func local_socket_position(sock:SocketButton=null) -> Vector2:
 	return Flowchart.from_grid(Vector2(local_socket_coord(sock)))
 
-func canvas_socket_coord(sock:GizmoSocket=null) -> Vector2i:
+func canvas_socket_coord(sock:SocketButton=null) -> Vector2i:
 	return local_socket_coord(sock) + _grid.position
 
-func canvas_socket_position(sock:GizmoSocket=null) -> Vector2:
+func canvas_socket_position(sock:SocketButton=null) -> Vector2:
 	return local_socket_position(sock) + position
 
-func global_socket_position(sock:GizmoSocket=null) -> Vector2:
+func global_socket_position(sock:SocketButton=null) -> Vector2:
 	if owner is Flowchart:
 		return owner.to_screen_coord(canvas_socket_position(sock)) + owner.global_position
 	if owner != null:
@@ -241,11 +241,11 @@ func global_socket_position(sock:GizmoSocket=null) -> Vector2:
 	return canvas_socket_position(sock)
 
 ## Registering new sockets when dynamically adding them during simulation.
-func add_socket(_socket : GizmoSocket):
+func add_socket(_socket : SocketButton):
 	pass
 
 ## Unregistering new sockets when dynamically adding them during simulation.
-func rem_socket(_socket : GizmoSocket):
+func rem_socket(_socket : SocketButton):
 	pass
 	##if owner is Flowchart:
 		##owner.clear_wires(socket)
@@ -254,7 +254,7 @@ func rem_socket(_socket : GizmoSocket):
 	##sockets.erase(socket)
 	##queue_sort()
 
-func socket_tooltip_visible(shown:bool, sock:GizmoSocket=null):
+func socket_tooltip_visible(shown:bool, sock:SocketButton=null):
 	if owner is Flowchart and socket_tooltip != null:
 		if shown:
 			socket_tooltip.show()
@@ -264,7 +264,7 @@ func socket_tooltip_visible(shown:bool, sock:GizmoSocket=null):
 		else:
 			socket_tooltip.hide()
 
-func socket_menu_visible(shown:bool, sock:GizmoSocket=null):
+func socket_menu_visible(shown:bool, sock:SocketButton=null):
 	if owner is Flowchart and socket_menu != null:
 		if shown:
 			socket_menu.clear(true)

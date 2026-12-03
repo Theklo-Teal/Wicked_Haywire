@@ -14,12 +14,20 @@ func _ready() -> void:
 	#var input_socket = sockets.keys()[0]
 	pass
 
-func _set_bitwidth():
-	pass
-
 func _update_layout():
 	match facing:
-		pass
+		FACE.EAST:
+			pass
+		FACE.WEST:
+			pass
+		FACE.SOUTH:
+			pass
+		FACE.NORTH:
+			pass
+		FACE.HORIZ:
+			pass
+		FACE.VERTI:
+			pass
 
 func _entered_sim(_network:FlowchartNetwork):
 	pass

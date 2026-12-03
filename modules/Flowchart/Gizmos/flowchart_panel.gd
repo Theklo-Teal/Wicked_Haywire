@@ -15,19 +15,12 @@ class_name FlowchartPanel
 ## [code]panelstyle[/code], where then [code]panels[/code] associates a Vector4 as
 ## coordinate of each panel side to an StyleBox index. The same StyleBox can be
 ## reused for different Vector4.[br]
-## Child UI controls are typically disabled if [code]Flowchart.mode[/code] is
-## [code]Flowchart.Mode.EDITING[/code], allowing to drag and move them, without
-## changing their state accidentally. If a child Control node is meant to
-## receive events during schematic editing, place a [code]bool[/code] type metadata
-## called "edit_control" set to [code]true[/code]. If it shouldn't be enabled
-## during simulation add the metadata "edit_only_control" instead.[br]
-## You may have controls hide when disabled with the metadata "hide_on_disable".[br]
-## You may also make child controls' position bound to the grid with the metadata
-## "grid_bound" associated to a Vector2 and it will respect the same rules as panel Vector4.
+# You may also make child controls' position bound to the grid with the metadata
+# "grid_bound" associated to a Vector2 and it will respect the same rules as panel Vector4.
 ## Afterwards use [code]offset_transform_*()[/code] to position the child control
 ## relative to that position when defining layout with [code]_update_layout()[/code].
 
-#FIXME It thinks children UI don't have meta!
+#TODO Make sockets appear at the front.
 #TODO Disable Gizmo repositioning if clicking on controls in editing mode.
 
 
@@ -40,10 +33,24 @@ enum FACE{
 	VERTI =	0b1010,
 }
 
+
+@export var show_grid := false : set=_set_show_grid
+func _set_show_grid(val:bool):
+	show_grid = val
+	queue_redraw()
+
 @export_enum("East:1", "South:2", "West:4", "North:8") var facing : int = FACE.EAST :
 	set(val):
 		facing = val
 		update_layout()
+
+@export_group("Interact Behavior")
+@export var place_locked : Array[Control]  ## This disables the given UI elements to be used during [u]Place[/u] mode.
+@export var poke_locked : Array[Control]  ## This disables the given UI elements to be used during [u]Poke[/u] mode.
+@export var hide_locked : Array[Control]  ## If the given UI elements are disabled, hide them.
+
+@export_group("Defining Layout")
+
 
 @export var panelstyle : Array[StyleBox] : 
 	set(val):
@@ -60,10 +67,6 @@ enum FACE{
 		panels = _val
 		queue_redraw()
 
-@export var show_grid := false : set=_set_show_grid
-func _set_show_grid(val:bool):
-	show_grid = val
-	queue_redraw()
 
 var layer : int = 0  ## Flowchart layer this Gizmo sits
 var _mouse_hover : bool : set=_set_mouse_hover
@@ -250,28 +253,45 @@ func _draw() -> void:
 		# Allow socket effects to update when it's the Flowchart drawing them.
 		owner.queue_redraw()
 
-
 func _on_flowchart_mode_changed(chart:Flowchart, mode:Flowchart.Mode):
+	var ui : Dictionary # Control_Node -> enabled
 	match mode:
 		Flowchart.Mode.EDITING:
-			# Allow re-positioning and wiring
-			for each in get_children():
-				if not each is Control: continue
-				if each.get_meta(&"edit_control", false) or each.get_meta(&"edit_only_control", false):
-					each.mouse_behavior_recursive = MOUSE_BEHAVIOR_ENABLED
-					if each.get_meta(&"hide_on_disable", false): each.show()
-				else:
-					each.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
-					if each.get_meta(&"hide_on_disable", false): each.hide()
-					
+			for each in place_locked:
+				ui[each] = false
+			for each in poke_locked:
+				if each in ui: continue
+				ui[each] = true
 		Flowchart.Mode.SIMULAT:
-			# Allow interacting which children UI
-			for each in get_children():
-				if not each is Control: continue
-				if each.get_meta(&"edit_only_control", false):
-					each.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
-					if each.get_meta(&"hide_on_disable", false): each.hide()
-				else:
-					each.mouse_behavior_recursive = MOUSE_BEHAVIOR_ENABLED
-					if each.get_meta(&"hide_on_disable", false): each.show()
-					
+			for each in poke_locked:
+				ui[each] = false
+			for each in place_locked:
+				if each in ui: continue
+				ui[each] = true
+	
+	for each in ui:
+		if ui[each] == false:
+			each.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+			if each in hide_locked:
+				each.hide() 
+		else:
+			each.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_ENABLED
+			if each in hide_locked:
+				each.show()
+
+
+## Make this panel cover an area of the size according to given coordinate.
+func set_grid_area(x:float=0.0, y:float=0.0):
+	# Make it snap to grid from current size.
+	# The decimal part of the number provides an offset from the grid cells.
+	if x >= 0 and x < 1:
+		x = round(inverse_lerp(0, _snap, size.x)) + x
+	if y >= 0 and y < 1:
+		y = round(inverse_lerp(0, _snap, size.y)) + y
+	
+	# Don't change the current size if inputs are negative.
+	if x > 0:
+		size.x = x * _snap
+	if y > 0:
+		size.y = y * _snap
+	

@@ -20,19 +20,16 @@ func _init() -> void:
 #endregion
 
 class Bridge:
-	var id : int
-	var aggregate : Dictionary[GizmoSocket, Variant]  ## Append written values during simulation update to then integrate to final decision.
-	func _init() -> void:
-		id = hash(Time.get_unix_time_from_system()) ^ Time.get_ticks_usec()
-	func append(socket:GizmoSocket, value):
-		if socket in aggregate: return
-		aggregate[socket] = value as Variant
+	var tunnel : String = ""
+	var aggregate : Array  ## Append written values during simulation update to then integrate to final decision.
+	func append(value):
+		aggregate.append(value)
 
 class Port:
 	## Target for signals being conveyed during simulation using an Observer Pattern.
 	
 	var bridge : Bridge
-	var value ## Current value in the link for reading by sockets.
+	var value  ## Current value in the link for reading by sockets.
 	var changed : bool  ## Tells if for a given sim update cycle a significant change in the value happened. Implement what that means with [code]_has_changed()[/code].
 	
 	static func added_class_info() -> StringName:
@@ -64,46 +61,38 @@ class Port:
 	
 	#NOTE `next_state` is not necessarily the same as data going into `value`,
 	# But something that can be used to check for changes.
-	func integrate(...aggregate) -> Variant:
-		if aggregate.size() < 1: return  # Do nothing if nothing was attempted to be written here.
-		var prev_state = value
-		var next_state = _integrate.callv(aggregate)
-		changed = _has_changed(prev_state, next_state)
-		return next_state
+	func integrate(network:FlowchartNetwork , ...aggregate) -> Variant:
+		if aggregate.size() > 0:  # Do nothing if nothing was attempted to be written here.
+			var prev_state = value
+			var next_state = _integrate.callv([network] + aggregate)
+			changed = _has_changed(prev_state, next_state)
+			return next_state
+		return default_value()
 	
+	#TODO Check the documentation
 	## Called before the aggregate is cleared. Override this function to decide
 	## what to write to the port's [code]value[/code]. It expects to be returned
 	## Some object representative of the new port state, which is then compared
 	## in [code]_has_changed[/code]. Objects passed by reference will require
 	## duplication, otherwise changing next state also sets past state.
-	func _integrate(...aggregate) -> Variant:
-		value = roundi(aggregate.reduce(func(sum, a):return sum + a, 0) / aggregate.size())
-		return value
+	func _integrate(_network:FlowchartNetwork, ...aggregate):
+		var summed = aggregate.reduce(func(sum, a):return sum + a, 0)
+		value = roundi( summed / aggregate.size())
+		return value.data
 	
-	func write_none(data, ..._other):
-		return data
-	func read_none(data, ..._other):
-		return data
 	
+	#TODO Check the documentation strings
 	## Input data for the next state of the link. It returns an error code,
 	## if data isn't accepted.[br]
 	## Optionally, a write [code]filter[/code] of a Port class can be chosen,
 	## which transforms the format of the data before storing. An
 	##[code]null[/code] is return if the requested filter doesn't exist.
-	func write(socket:GizmoSocket, val, filter:String="none", filter_args:Array=[]) -> Variant:
-		if has_method("write_" + filter):
-			val = callv("write_" + filter, [val] + filter_args)
-			bridge.append(socket, val)
-			return val
-		return null
+	func write(pack):
+		bridge.append(pack)
 	
 	## Get current data of the link. Optionally, a read [code]filter[/code] in the Port class may be chosen, which transforms the data that is stored. If the filter doesn't exist, this returns [code]null[/code].
-	func read(filter:String="none", filter_args:Array=[]):
-		if has_method("read_" + filter):
-			var val = value
-			if value is Object and value.has_method("duplicate"): val = val.duplicate()
-			return callv("read_" + filter, [value] + filter_args)
-		return null
+	func read():
+		return value.duplicate()
 
 @abstract class NetVert extends Resource:
 	## Anything that can be connected in a network, like joints
@@ -178,39 +167,47 @@ class Joint extends NetVert:
 		canvas.draw_circle(where, chart._joint_rad * chart.zoom, color)
 
 class Socket extends Joint:
-	signal has_read(val)  ## This socket was used to read a Port. The value is after any Port filtering.
-	signal has_written(val)  ## This socket was used to write a Port. The value is after any Port filtering.
+	signal has_read(pack)  ## This socket was used to read a Port. The value is after any Port filtering.
+	signal has_written(pack)  ## This socket was used to write a Port. The value is after any Port filtering.
 	
-	enum {
-	HIZ,  ## Electrically isolated socket
-	SINK,  ## This socket reads a value
-	SOURCE,  ## This socket writes a value
-	BIDIR  ## This socket can relay a value
-	}
-	@export_enum("Hi-Z", "Sink", "Source", "Bidir") var mode : int : 
-		set(val):
-			mode = val
-			emit_changed()
 	
+	#region Rendering
+	func draw(_chart:Flowchart, canvas:Control, where:Vector2):
+		canvas.draw_circle(where, 6, Color.YELLOW, false, 6)
+	#endregion
+	#region signaling
+	## The arguments are passed down to Port so it can implement the signal protocol.
+	## Then these functions, if overwritten in a extension of Socket, can modify
+	## contents of the signal according to socket modes or modifiers. 
 	func read(filter:="none", ...filter_args) -> Variant:
-		var val = port.read(filter, filter_args)
-		_has_read(val)
-		has_read.emit(val)
-		return val
-	func write(val, filter:="none", ...filter_args) -> Variant:
-		val = port.write(self, val, filter, filter_args)
-		_has_written(val)
-		has_written.emit(val)
-		return val
+		var result
+		var pack = port.value.duplicate()
+		pack = _read(pack)
+		if pack.has_method("read_" + filter):
+			result = pack.callv("read_" + filter, filter_args)
+		
+		has_read.emit(pack)
+		return result
+	func write(val, filter:="none", ...filter_args):
+		var pack := BitData.new()
+		if pack.has_method("write_" + filter):
+			pack.callv("write_" + filter, [val] + filter_args)
+		pack = _write(pack)
+		
+		port.write(pack)
+		has_written.emit(pack)
 	
-	## This socket was used to read a Port. The value is after any Port filtering.
-	@warning_ignore("unused_parameter")
-	func _has_read(val):
-		pass
-	## This socket was used to write a Port. The value is after any Port filtering.
-	@warning_ignore("unused_parameter")
-	func _has_written(val):
-		pass
+	# Override these to modify the data that is found.
+	func _read(pack):
+		return pack
+	func _write(pack):
+		return pack
+	
+	func read_none(val, ..._args):
+		return val
+	func write_none(val, ..._args):
+		return val
+	#endregion
 
 
 class Link extends Resource:

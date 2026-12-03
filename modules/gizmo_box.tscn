@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://bntv7akq2hp5a"]
+
+[ext_resource type="Script" uid="uid://by844p7ga4eby" path="res://modules/gizmo_box.gd" id="1_nukco"]
+
+[node name="GizmoBox" type="Control" unique_id=820733912]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_nukco")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=2098464604]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HBoxContainer" unique_id=1153210]
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="Folding" type="Button" parent="HBoxContainer/VBoxContainer" unique_id=1284030346]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Unfold All"
+
+[node name="ScrollContainer" type="ScrollContainer" parent="HBoxContainer/VBoxContainer" unique_id=1617667123]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 2
+
+[node name="Categories" type="VBoxContainer" parent="HBoxContainer/VBoxContainer/ScrollContainer" unique_id=1234556515]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ScrollContainer" type="ScrollContainer" parent="HBoxContainer" unique_id=1243810206]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 4
+vertical_scroll_mode = 0
+
+[node name="Pallet" type="HBoxContainer" parent="HBoxContainer/ScrollContainer" unique_id=1643044598]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[connection signal="pressed" from="HBoxContainer/VBoxContainer/Folding" to="." method="_on_folding_pressed"]

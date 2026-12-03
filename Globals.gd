@@ -10,15 +10,9 @@ extends Node
 				#appearance.changed.connect(chart._on_appearance_changed)
 
 var setts := ConfigFile.new()
-var rng := RandomNumberGenerator.new()
-var jiffy_noise : int  ## The noise of the current jiffy.
-
-@onready var grabbed_buttons := ButtonGroup.new()
 
 func _ready() -> void:
 	setts.load("res://settings.cfg")
-	rng.seed = setts.get_value("0", "rng_seed", Time.get_unix_time_from_system())
-	grabbed_buttons.allow_unpress = true
 
 func _exit_tree() -> void:
 	setts.save("res://settings.cfg")
@@ -66,11 +60,3 @@ static func list_classes() -> Dictionary:
 				if "added_class_info" in karto[konst]:  #NOTE: has_method() doesn't work here.
 					result[konst].added = karto[konst].added_class_info()
 	return result
-
-
-func bin(...num):
-	var parts : Array
-	for n in num:
-		parts.append(String.num_uint64(n, 2))
-		parts.append(" • ")
-	print.callv(parts)

@@ -7,12 +7,14 @@
 [ext_resource type="Texture2D" uid="uid://ccd6byhgfeiqv" path="res://assets/itch-io-logo-png_seeklogo-649245.png" id="3_4c57u"]
 [ext_resource type="Script" uid="uid://d02c16crluegs" path="res://modules/InfiCanvas/spatial_partitioning.gd" id="4_7mycd"]
 [ext_resource type="Texture2D" uid="uid://bfhe6m1ogntqq" path="res://assets/bluesky.png" id="4_efxa6"]
+[ext_resource type="PackedScene" uid="uid://bntv7akq2hp5a" path="res://modules/gizmo_box.tscn" id="6_4c57u"]
 [ext_resource type="Script" uid="uid://b07ljhmg8l7ne" path="res://modules/Sidebars/Sidebar.gd" id="6_7mycd"]
 [ext_resource type="Shader" uid="uid://d1gg4mr8iu7ia" path="res://modules/Sidebars/SidebarTray_Glass.gdshader" id="6_272bh"]
 
 [sub_resource type="GDScript" id="GDScript_0xm2m"]
-script/source = "extends Node
+script/source = "extends Control
 
+#TODO Create Schematics folder if it doesn't exist.
 #TODO Mode button switches visibility of Component tray versus Analyser tray, so components can't be placed during simulation mode.
 #TODO Sidebar resize stored in settings
 #TODO Trace Colors in Layer Options
@@ -53,7 +55,6 @@ func _ready() -> void:
 	
 	find_schematics()
 	find_flowchart_themes()
-	populate_toybox()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_released():
@@ -61,10 +62,8 @@ func _input(event: InputEvent) -> void:
 			KEY_F1:
 				%Mode.button_pressed = not %Mode.button_pressed
 			KEY_ESCAPE:
-				var grab_part = G.grabbed_buttons.get_pressed_button()
-				if not grab_part == null:
-					grab_part.button_pressed = false
-					return
+				var grab_gizmo = %GIZ_TAB.gizmo_group.get_pressed_button()
+				if grab_gizmo != null: grab_gizmo.button_pressed = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_released():
@@ -74,7 +73,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 #region Ribbon/Tray
 func _on_mode_toggled(toggled_on: bool, button:Button) -> void:
-	var grab_gizmo = G.grabbed_buttons.get_pressed_button()
+	var grab_gizmo = %GIZ_TAB.gizmo_group.get_pressed_button()
 	if grab_gizmo != null: grab_gizmo.button_pressed = false
 	
 	%Flowchart.mode = int(toggled_on) as Flowchart.Mode
@@ -86,9 +85,6 @@ func _on_mode_toggled(toggled_on: bool, button:Button) -> void:
 
 func _on_tray_tab_bar_tab_changed(tab: int, tabbar: TabBar) -> void:
 	G.setts.set_value(\"0\", \"ribbonbar\", tab)
-	
-	var grab_gizmo = G.grabbed_buttons.get_pressed_button()
-	if grab_gizmo is Button: grab_gizmo.button_pressed = false
 	
 	if tab < 0:
 		%Ribbon.hide()
@@ -150,13 +146,13 @@ func find_flowchart_themes():
 
 func _on_flowchart_theme_picked(idx:int):
 	%Theme_Title.text = theme_list.get_item_text(idx)
-	var theme : FlowchartStyle = load(theme_list.get_item_metadata(idx))
-	%Cell_Size.value = theme.cell_size
-	%Back_Color.color = theme.color
-	%Orig_Thick.value = theme.orig_thick
-	%Orig_Color.color = theme.orig_color
-	%Grid_Thick.value = theme.grid_thick
-	%Grid_Color.color = theme.grid_color
+	var theme_ : FlowchartStyle = load(theme_list.get_item_metadata(idx))
+	%Cell_Size.value = theme_.cell_size
+	%Back_Color.color = theme_.color
+	%Orig_Thick.value = theme_.orig_thick
+	%Orig_Color.color = theme_.orig_color
+	%Grid_Thick.value = theme_.grid_thick
+	%Grid_Color.color = theme_.grid_color
 
 func _on_save_theme_pressed() -> void:
 	var idx = theme_list.get_item_index(theme_ids[%Theme_Title.text])
@@ -192,81 +188,6 @@ func _on_grid_thick_value_changed(value: float) -> void:
 func _on_grid_color_color_changed(color: Color) -> void:
 	%Flowchart.grid_color = color
 @warning_ignore_restore(\"narrowing_conversion\")
-#endregion
-
-#region Electronics Components Tray
-
-func populate_toybox():
-	const dev_path = \"res://gizmos/\"
-	for dev_category : String in parts_categories:
-		var open_button := Button.new()
-		parts_categories[dev_category].append(open_button)
-		
-		open_button.text = dev_category.to_upper()
-		open_button.pressed.connect(_on_part_category_toggle.bind(dev_category, true))
-		
-		%part_categories.add_child(open_button)
-		
-		var box := VBoxContainer.new()
-		var close_button := Button.new()
-		var innerbox := VFlowContainer.new()
-		parts_categories[dev_category].append(close_button)
-		parts_categories[dev_category].append(box)
-		
-		box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		close_button.text = dev_category.to_upper()
-		close_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		innerbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		innerbox.add_theme_constant_override(\"v_separation\", 0)
-		box.hide()
-		
-		close_button.pressed.connect(_on_part_category_toggle.bind(dev_category, false))
-		
-		%Components.add_child(box)
-		box.add_child(close_button)
-		box.add_child(innerbox)
-		for dev in DirAccess.get_files_at(dev_path.path_join(dev_category)):
-			if dev.get_extension() != \"gd\": continue
-			var full_path = dev_path.path_join(dev_category).path_join(dev.get_basename())
-			var gizmo_script = load(full_path + \".gd\")
-			var gizmo = load(full_path + \".tscn\")
-			if not \"toybox_included\" in gizmo_script: continue
-			if not gizmo_script.toybox_included(): continue
-			%Flowchart.gizmo_pallet[dev.get_basename()] = gizmo
-			var dev_button := Button.new()
-			dev_button.text = dev.get_basename().to_upper()
-			dev_button.set_meta(\"name\", dev.get_basename())
-			dev_button.flat = true
-			dev_button.toggle_mode = true
-			dev_button.button_group = G.grabbed_buttons
-			innerbox.add_child(dev_button)
-		
-		# Special devices that don't appear in the Toybox.
-		#%Flowchart.gizmo_pallet[\"_info_panel\"] = load(\"uid://ccjmtikta8rr4\")
-		#%Flowchart.gizmo_pallet[\"_constant\"] = load(\"uid://cvjc33kw2imnf\")
-		#%Flowchart.gizmo_pallet[\"_bundle\"] = load(\"uid://g6uyve2o0av\")
-		#%Flowchart.gizmo_pallet[\"_buffer_gate\"] = load(\"uid://ddbqln6sbtevv\")
-		#%Flowchart.gizmo_pallet[\"_maestro\"] = load(\"uid://cbbug0x8tjj2p\")
-
-var parts_categories = {
-	\"input\" : [],
-	\"output\" : [],
-	\"misc\" : [],
-	\"combin\" : [],
-	\"arithm\" : [],
-	\"sequen\" : [],
-	\"automata\" : [],
-	}
-
-func _on_part_category_toggle(category:String, show:bool):
-	parts_categories[category][0].visible = not show
-	parts_categories[category][1].visible = show
-	parts_categories[category][2].visible = show
-
-func _on_fold_devices_toggled(toggled_on: bool, butt:Button) -> void:
-	butt.text = tr([\"UNFOLD_ALL\", \"FOLD_ALL\"][int(toggled_on)])
-	for category in parts_categories:
-		_on_part_category_toggle(category, toggled_on)
 #endregion
 
 #region Sim Controls and Analyser
@@ -312,6 +233,7 @@ var schematic : ConfigFile
 
 func find_schematics():
 	#TODO Sorting of entries
+	
 	for filename in DirAccess.get_files_at(\"user://Schematics/\"):
 		if filename.get_extension() != \"wicked\": continue
 		var scheme_meta := ConfigFile.new()
@@ -358,9 +280,8 @@ func _on_scheme_title_text_submitted(new_text: String) -> void:
 	schematic.set_value(\"0\", \"title\", new_text)
 
 func _on_flowchart_objects_selected(_objects: Array) -> void:
-	var grab_gizmo = G.grabbed_buttons.get_pressed_button()
-	if grab_gizmo != null:
-		grab_gizmo.button_pressed = false
+	var grab_gizmo = %GIZ_TAB.gizmo_group.get_pressed_button()
+	if grab_gizmo != null: grab_gizmo.button_pressed = false
 
 
 func _on_kofi_pressed() -> void:
@@ -369,6 +290,11 @@ func _on_itchio_pressed() -> void:
 	OS.shell_open(\"https://diogo-duarte.itch.io/\")
 func _on_bluesky_pressed() -> void:
 	OS.shell_open(\"https://bsky.app/profile/diogo-duarte.bsky.social\")
+	
+func _on_summon_gizmo():
+	var gizmo = %GIZ_TAB.get_active_gizmo()
+	if gizmo == null: return
+	%Flowchart.add_gizmo(gizmo, %Flowchart.canvas_mouse())
 "
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lswn8"]
@@ -731,10 +657,17 @@ corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 corner_detail = 5
 
-[node name="Main" type="Node" unique_id=824492953]
+[node name="Main" type="Control" unique_id=280372487]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = SubResource("GDScript_0xm2m")
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=1312409171]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -923,11 +856,11 @@ layout_mode = 2
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_d13ii")
+current_tab = 5
 tabs_position = 1
 tabs_visible = false
 deselect_enabled = true
 tab_4/title = "ANA_TAB"
-tab_5/title = "TOY_TAB"
 
 [node name="SCH_TAB" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer" unique_id=1932010936]
 visible = false
@@ -1272,47 +1205,10 @@ text = "func ready():
 func loop():
 	pass"
 
-[node name="GIZ_TAB" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer" unique_id=954640791]
-visible = false
+[node name="GIZ_TAB" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer" unique_id=820733912 instance=ExtResource("6_4c57u")]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 0
 metadata/_tab_index = 5
-metadata/_tab_name = "TOY_TAB"
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/GIZ_TAB" unique_id=1700116013]
-layout_mode = 2
-
-[node name="fold_devices" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/GIZ_TAB/VBoxContainer" unique_id=559831295]
-layout_mode = 2
-toggle_mode = true
-text = "UNFOLD_ALL"
-
-[node name="ScrollContainer2" type="ScrollContainer" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/GIZ_TAB/VBoxContainer" unique_id=1472731615]
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-vertical_scroll_mode = 2
-
-[node name="part_categories" type="VBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/GIZ_TAB/VBoxContainer/ScrollContainer2" unique_id=2061698861]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/separation = 0
-
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/GIZ_TAB" unique_id=959007321]
-layout_mode = 2
-size_flags_horizontal = 3
-horizontal_scroll_mode = 4
-vertical_scroll_mode = 0
-scroll_hint_mode = 1
-
-[node name="Components" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/GIZ_TAB/ScrollContainer" unique_id=288877506]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/separation = 2
 
 [node name="ContextHelp" type="RichTextLabel" parent="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon" unique_id=745067420]
 unique_name_in_owner = true
@@ -1437,7 +1333,7 @@ cancel_button_text = "What? No!"
 [connection signal="toggled" from="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/ANA_TAB/VBoxContainer/Sim_Paused" to="." method="_on_sim_paused_toggled" flags=18]
 [connection signal="pressed" from="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/ANA_TAB/VBoxContainer/Sim_Step" to="." method="_on_sim_step_pressed"]
 [connection signal="pressed" from="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/ANA_TAB/VBoxContainer/Sim_Reset" to="." method="_on_sim_reset_pressed"]
-[connection signal="toggled" from="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/Ribbon/TabContainer/GIZ_TAB/VBoxContainer/fold_devices" to="." method="_on_fold_devices_toggled" flags=18]
 [connection signal="objects_selected" from="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/VBoxContainer/Flowchart" to="." method="_on_flowchart_objects_selected"]
+[connection signal="summon_gizmo" from="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/VBoxContainer/Flowchart" to="." method="_on_summon_gizmo"]
 [connection signal="tab_close_pressed" from="MarginContainer/HBoxContainer/VBoxContainer/TraySplitter/VBoxContainer/HBoxContainer/Scheme_Layers" to="." method="_on_scheme_layers_tab_close_pressed"]
 [connection signal="confirmed" from="Confirm_Rem_Layer" to="." method="scheme_rem_layer"]
