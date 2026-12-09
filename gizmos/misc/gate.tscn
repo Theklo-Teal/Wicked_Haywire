@@ -1,0 +1,116 @@
+[gd_scene format=3 uid="uid://ciwxjmxergo6u"]
+
+[ext_resource type="Script" uid="uid://cahk5d7leufgx" path="res://modules/Flowchart/Joints/button_socket.gd" id="1_l014u"]
+[ext_resource type="Script" uid="uid://dixllb5r68rvk" path="res://modules/Flowchart/Gizmos/gizmo_cluster.gd" id="2_8iaaf"]
+[ext_resource type="Script" uid="uid://cvcm4bskckdtj" path="res://gizmos/bit_input.gd" id="3_80rb5"]
+[ext_resource type="Script" uid="uid://bk3ooiyqodi7d" path="res://gizmos/bit_relay.gd" id="4_l014u"]
+
+[sub_resource type="GDScript" id="GDScript_hblqt"]
+script/source = "@tool
+extends Electronics
+
+static func toybox_included() -> bool:
+	return true
+
+var ctrl : BitInput
+var inpt : BitInput
+var outp : BitRelay
+
+func _ready() -> void:
+	#TODO add `sockets`.
+	#TODO add `description`
+	#TODO set `options`
+	#TODO set `dwell` and `delay`
+	
+	ctrl = sockets.keys()[0]
+	inpt = sockets.keys()[1]
+	outp = sockets.keys()[2]
+	outp.coord.x = -1
+
+## This is always called when the network updates state.
+func _sim_update(_network:FlowchartNetwork):
+	var val = inpt.read(\"int\")
+	outp.write(val, \"int\", Electronics.msb_bit_mask(val) if ctrl.read(\"bool\") else 0)
+
+
+func _update_layout():
+	match facing:
+		FACE.EAST:
+			pass
+		FACE.WEST:
+			pass
+		FACE.SOUTH:
+			pass
+		FACE.NORTH:
+			pass
+		FACE.HORIZ:
+			pass
+		FACE.VERTI:
+			pass
+"
+
+[sub_resource type="Resource" id="Resource_mjb4e"]
+resource_local_to_scene = true
+script = ExtResource("3_80rb5")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(36, 12)
+metadata/_custom_type_script = "uid://cvcm4bskckdtj"
+
+[sub_resource type="Resource" id="Resource_y6uqu"]
+script = ExtResource("2_8iaaf")
+coord = Vector2i(1, 0)
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[sub_resource type="Resource" id="Resource_l014u"]
+resource_local_to_scene = true
+script = ExtResource("3_80rb5")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(12, 36)
+metadata/_custom_type_script = "uid://cvcm4bskckdtj"
+
+[sub_resource type="Resource" id="Resource_8iaaf"]
+script = ExtResource("2_8iaaf")
+coord = Vector2i(0, 1)
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[sub_resource type="Resource" id="Resource_hblqt"]
+resource_local_to_scene = true
+script = ExtResource("4_l014u")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(12, 36)
+metadata/_custom_type_script = "uid://bk3ooiyqodi7d"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_winip"]
+bg_color = Color(0.30692264, 0.3069227, 0.30692258, 1)
+skew = Vector2(-0.2, 0)
+
+[node name="Gate" type="Control" unique_id=1116369132]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 72.0
+offset_bottom = 72.0
+script = SubResource("GDScript_hblqt")
+sockets = Dictionary[ExtResource("1_l014u"), ExtResource("2_8iaaf")]({
+SubResource("Resource_mjb4e"): SubResource("Resource_y6uqu"),
+SubResource("Resource_l014u"): SubResource("Resource_8iaaf"),
+SubResource("Resource_hblqt"): SubResource("Resource_8iaaf")
+})
+show_grid = true
+panelstyle = Array[StyleBox]([SubResource("StyleBoxFlat_winip")])
+panels = Dictionary[Vector4, int]({
+Vector4(0.5, 0.5, -1.5, -1.5): 0
+})
+metadata/_custom_type_script = "uid://dxbdnxmvfy5cw"

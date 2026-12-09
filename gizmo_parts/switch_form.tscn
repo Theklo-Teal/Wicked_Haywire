@@ -47,6 +47,7 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [node name="SwitchForm" type="Panel" unique_id=368264447]
+scale = Vector2(4.729683, 3.6721535)
 theme_override_styles/panel = SubResource("StyleBoxFlat_74oyp")
 script = SubResource("GDScript_qhw36")
 button = SubResource("StyleBoxFlat_iyqxc")

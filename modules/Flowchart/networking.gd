@@ -49,9 +49,11 @@ signal sim_reset
 func reset_simulation():
 	sim_reset.emit()
 
+var jiffies : int  ## Current iteration of the simulation.
 var jiffy_noise : int  ## A random number replaced every jiffy, you may take to have consistent electronic noise across sockets and gizmos.
 
 func sim_update(chart : Flowchart):
+	jiffies = chart.jiffies
 	jiffy_noise = chart.jiffies ^ Time.get_ticks_usec()
 	
 	for layer in netlist.gizmos:

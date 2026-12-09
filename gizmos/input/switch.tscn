@@ -1,77 +1,14 @@
 [gd_scene format=3 uid="uid://dowhhrdnaqt1p"]
 
-[ext_resource type="Script" uid="uid://cahk5d7leufgx" path="res://modules/Flowchart/Joints/button_socket.gd" id="1_74oyp"]
-[ext_resource type="Script" uid="uid://dixllb5r68rvk" path="res://modules/Flowchart/Gizmos/gizmo_cluster.gd" id="2_iyqxc"]
-[ext_resource type="Script" uid="uid://0nsdyckus4cq" path="res://gizmos/bit_output.gd" id="3_u6kj0"]
-[ext_resource type="PackedScene" uid="uid://cyatij4rrblbf" path="res://gizmo_parts/switch_form.tscn" id="4_iyqxc"]
+[ext_resource type="Script" uid="uid://b4ug6fpqnh8i5" path="res://gizmos/input/switch.gd" id="1_wv48s"]
+[ext_resource type="Script" uid="uid://cahk5d7leufgx" path="res://modules/Flowchart/Joints/button_socket.gd" id="2_iyqxc"]
+[ext_resource type="Script" uid="uid://dixllb5r68rvk" path="res://modules/Flowchart/Gizmos/gizmo_cluster.gd" id="3_u6kj0"]
+[ext_resource type="Script" uid="uid://0nsdyckus4cq" path="res://gizmos/bit_output.gd" id="4_s2g2f"]
+[ext_resource type="PackedScene" uid="uid://cyatij4rrblbf" path="res://gizmo_parts/switch_form.tscn" id="5_u6kj0"]
 
-[sub_resource type="GDScript" id="GDScript_und81"]
-script/source = "@tool
-extends Electronics
-
-static func toybox_included() -> bool:
-	return true
-
-var bitwidth : int = 1 :
-	set(val):
-		bitwidth = clamp(val, 1, 32)
-		set_grid_area(3, bitwidth)
-		place_locked.clear()
-		for each in $switches.get_children():
-			each.queue_free()
-		for i in range(bitwidth):
-			var swt : Panel = preload(\"res://gizmo_parts/switch_form.tscn\").instantiate()
-			swt.size_flags_horizontal = Control.SIZE_FILL
-			swt.size_flags_vertical = Control.SIZE_FILL
-			swt.custom_minimum_size.y = _snap
-			$switches.add_child(swt)
-		update_layout()
-
-var sock : BitOutput
-
-func _ready() -> void:
-	#TODO add `sockets`.
-	#TODO add `description`
-	#TODO set `options`
-	#TODO set `dwell` and `delay`
-	
-	
-	sock = sockets.keys()[0]
-	$width_ctrl.position.y = -_snap * 2
-	$switches.custom_minimum_size.x = _snap * 2
-
-func _update_layout():
-	match facing:
-		FACE.EAST:
-			pass
-		FACE.WEST:
-			pass
-		FACE.SOUTH:
-			pass
-		FACE.NORTH:
-			pass
-		FACE.HORIZ:
-			pass
-		FACE.VERTI:
-			pass
-
-## This is always called when the network updates state.
-func _sim_update(_network:FlowchartNetwork):
-	var state : Array
-	for i in range(bitwidth):
-		state.append($switches.get_child(i).state)
-	sock.write(state, \"array\")
-
-
-func _on_add_pressed() -> void:
-	bitwidth += 1
-func _on_rem_pressed() -> void:
-	bitwidth -= 1
-"
-
-[sub_resource type="Resource" id="Resource_knukw"]
+[sub_resource type="Resource" id="Resource_und81"]
 resource_local_to_scene = true
-script = ExtResource("3_u6kj0")
+script = ExtResource("4_s2g2f")
 port_class = &"BitPort"
 accepted_port = Array[StringName]([&"BitPort"])
 refuse_port = Array[StringName]([])
@@ -80,55 +17,53 @@ coord = Vector2i(0, 0)
 position = Vector2(60, 12)
 metadata/_custom_type_script = "uid://0nsdyckus4cq"
 
-[sub_resource type="Resource" id="Resource_wv48s"]
-script = ExtResource("2_iyqxc")
+[sub_resource type="Resource" id="Resource_74oyp"]
+script = ExtResource("3_u6kj0")
 coord = Vector2i(-1, 0)
 metadata/_custom_type_script = "uid://dixllb5r68rvk"
 
-[node name="Switch" type="Control" unique_id=639752693 node_paths=PackedStringArray("place_locked", "poke_locked", "hide_locked")]
-custom_minimum_size = Vector2(72, 24)
+[node name="Switch" type="Control" unique_id=1818210694 node_paths=PackedStringArray("place_locked", "poke_locked", "hide_locked")]
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 72.0
 offset_bottom = 24.0
-script = SubResource("GDScript_und81")
-sockets = Dictionary[ExtResource("1_74oyp"), ExtResource("2_iyqxc")]({
-SubResource("Resource_knukw"): SubResource("Resource_wv48s")
+script = ExtResource("1_wv48s")
+sockets = Dictionary[ExtResource("2_iyqxc"), ExtResource("3_u6kj0")]({
+SubResource("Resource_und81"): SubResource("Resource_74oyp")
 })
 show_grid = true
 place_locked = [NodePath("switches")]
-poke_locked = [NodePath("width_ctrl")]
-hide_locked = [NodePath("width_ctrl")]
+poke_locked = [NodePath("HBoxContainer")]
+hide_locked = [NodePath("HBoxContainer")]
 metadata/_custom_type_script = "uid://dxbdnxmvfy5cw"
 
-[node name="width_ctrl" type="HBoxContainer" parent="." unique_id=920343067]
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=193348644]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = -48.0
-offset_bottom = -17.0
+offset_top = -35.0
+offset_bottom = -4.0
 grow_horizontal = 2
 
-[node name="Rem" type="Button" parent="width_ctrl" unique_id=1411411038]
+[node name="Rem" type="Button" parent="HBoxContainer" unique_id=1818043289]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "-"
 
-[node name="Add" type="Button" parent="width_ctrl" unique_id=20067042]
+[node name="Add" type="Button" parent="HBoxContainer" unique_id=1460590504]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "+"
 
-[node name="switches" type="VBoxContainer" parent="." unique_id=535255508]
-custom_minimum_size = Vector2(48, 0)
-layout_mode = 0
-offset_right = 48.0
-offset_bottom = 20.0
-theme_override_constants/separation = 1
+[node name="switches" type="VBoxContainer" parent="." unique_id=962789913]
+layout_mode = 1
+offset_right = 40.0
+offset_bottom = 40.0
 
-[node name="SwitchForm" parent="switches" unique_id=368264447 instance=ExtResource("4_iyqxc")]
+[node name="SwitchForm" parent="switches" unique_id=368264447 instance=ExtResource("5_u6kj0")]
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 
-[connection signal="pressed" from="width_ctrl/Rem" to="." method="_on_rem_pressed"]
-[connection signal="pressed" from="width_ctrl/Add" to="." method="_on_add_pressed"]
+[connection signal="pressed" from="HBoxContainer/Rem" to="." method="_on_rem_pressed"]
+[connection signal="pressed" from="HBoxContainer/Add" to="." method="_on_add_pressed"]

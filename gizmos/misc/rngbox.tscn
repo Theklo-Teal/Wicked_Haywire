@@ -1,0 +1,134 @@
+[gd_scene format=3 uid="uid://ufbiju4oxpvf"]
+
+[ext_resource type="Script" uid="uid://cahk5d7leufgx" path="res://modules/Flowchart/Joints/button_socket.gd" id="1_vcmfa"]
+[ext_resource type="Script" uid="uid://dixllb5r68rvk" path="res://modules/Flowchart/Gizmos/gizmo_cluster.gd" id="2_57o63"]
+[ext_resource type="Script" uid="uid://cvcm4bskckdtj" path="res://gizmos/bit_input.gd" id="3_7ulwe"]
+[ext_resource type="Script" uid="uid://0nsdyckus4cq" path="res://gizmos/bit_output.gd" id="4_s4hmk"]
+
+[sub_resource type="GDScript" id="GDScript_7ulwe"]
+script/source = "@tool
+extends Electronics
+
+static func toybox_included() -> bool:
+	return true
+
+var maxval : int = 1
+var bitwidth : int = 1 :
+	set(val):
+		bitwidth = clamp(val, 1, 32)
+		maxval = Electronics.max_val(bitwidth)
+
+
+var updt : BitInput
+var rng : BitOutput
+
+func _ready() -> void:
+	#TODO add `sockets`.
+	#TODO add `description`
+	#TODO set `options`
+	#TODO set `dwell` and `delay`
+	
+	
+	updt = sockets.keys()[0]
+	rng = sockets.keys()[1]
+
+## This is called at the networks update state, but only if something about a
+## owned socket has changed.
+func _edge_triggered(socket: BitInput, rising:int, _falling:int):
+	if socket == updt and rising & 1 == 1:
+		rng.write(randi_range(0, maxval), \"int\", maxval)
+
+
+func _update_layout():
+	match facing:
+		FACE.EAST:
+			pass
+		FACE.WEST:
+			pass
+		FACE.SOUTH:
+			pass
+		FACE.NORTH:
+			pass
+		FACE.HORIZ:
+			pass
+		FACE.VERTI:
+			pass
+"
+
+[sub_resource type="Resource" id="Resource_lx711"]
+resource_local_to_scene = true
+script = ExtResource("3_7ulwe")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(12, 60)
+metadata/_custom_type_script = "uid://cvcm4bskckdtj"
+
+[sub_resource type="Resource" id="Resource_xjybe"]
+script = ExtResource("2_57o63")
+coord = Vector2i(0, -1)
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[sub_resource type="Resource" id="Resource_vcmfa"]
+resource_local_to_scene = true
+script = ExtResource("4_s4hmk")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(60, 12)
+metadata/_custom_type_script = "uid://0nsdyckus4cq"
+
+[sub_resource type="Resource" id="Resource_57o63"]
+script = ExtResource("2_57o63")
+coord = Vector2i(-1, 9)
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vcmfa"]
+bg_color = Color(0.2299177, 0.2299177, 0.2299177, 1)
+border_width_left = 12
+border_width_top = 12
+border_color = Color(0.39688924, 0.3968893, 0.396889, 1)
+border_blend = true
+corner_radius_top_left = 12
+corner_radius_bottom_right = 12
+
+[node name="Rngbox" type="Control" unique_id=35012665]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 72.0
+offset_bottom = 72.0
+script = SubResource("GDScript_7ulwe")
+description = "Whenever an update signal is given, it outputs another random value."
+sockets = Dictionary[ExtResource("1_vcmfa"), ExtResource("2_57o63")]({
+SubResource("Resource_lx711"): SubResource("Resource_xjybe"),
+SubResource("Resource_vcmfa"): SubResource("Resource_57o63")
+})
+panelstyle = Array[StyleBox]([SubResource("StyleBoxFlat_vcmfa")])
+panels = Dictionary[Vector4, int]({
+Vector4(0.5, 0.5, -1.5, -1.5): 0
+})
+metadata/_custom_type_script = "uid://dxbdnxmvfy5cw"
+
+[node name="Label" type="Label" parent="." unique_id=448717539]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -43.0
+offset_top = -23.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "UPDT"
+
+[node name="Label2" type="Label" parent="." unique_id=1262767247]
+layout_mode = 1
+offset_right = 46.0
+offset_bottom = 23.0
+text = "RAND"

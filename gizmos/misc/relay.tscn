@@ -1,0 +1,132 @@
+[gd_scene format=3 uid="uid://cy3vwn8bj3ctu"]
+
+[ext_resource type="Script" uid="uid://cahk5d7leufgx" path="res://modules/Flowchart/Joints/button_socket.gd" id="2_odxpj"]
+[ext_resource type="Script" uid="uid://dixllb5r68rvk" path="res://modules/Flowchart/Gizmos/gizmo_cluster.gd" id="3_da3we"]
+[ext_resource type="Script" uid="uid://cvcm4bskckdtj" path="res://gizmos/bit_input.gd" id="4_5p83x"]
+[ext_resource type="Script" uid="uid://bk3ooiyqodi7d" path="res://gizmos/bit_relay.gd" id="5_pd0eb"]
+
+[sub_resource type="GDScript" id="GDScript_dr7d2"]
+script/source = "@tool
+extends Electronics
+
+static func toybox_included() -> bool:
+	return true
+
+
+var coil : BitInput
+var pole1 : BitRelay
+var pole2 : BitRelay
+var throw : BitRelay
+
+func _ready() -> void:
+	#TODO add `sockets`.
+	#TODO add `description`
+	#TODO set `options`
+	#TODO set `dwell` and `delay`
+	
+	
+	coil = sockets.keys()[0]
+	pole1 = sockets.keys()[1]
+	pole2 = sockets.keys()[2]
+	throw = sockets.keys()[3]
+	pole2.coord.y = 2
+
+
+## This is always called when the network updates state.
+func _sim_update(_network:FlowchartNetwork):
+	pass
+
+## This is called at the networks update state, but only if something about a
+## owned socket has changed.
+func _edge_triggered(_socket: BitInput, _rising:int, _falling:int):
+	pass
+
+
+func _update_layout():
+	match facing:
+		FACE.EAST:
+			pass
+		FACE.WEST:
+			pass
+		FACE.SOUTH:
+			pass
+		FACE.NORTH:
+			pass
+		FACE.HORIZ:
+			pass
+		FACE.VERTI:
+			pass
+"
+
+[sub_resource type="Resource" id="Resource_q4mu7"]
+resource_local_to_scene = true
+script = ExtResource("4_5p83x")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(60, 12)
+metadata/_custom_type_script = "uid://cvcm4bskckdtj"
+
+[sub_resource type="Resource" id="Resource_xvqmy"]
+script = ExtResource("3_da3we")
+coord = Vector2i(2, 0)
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[sub_resource type="Resource" id="Resource_gdkeg"]
+resource_local_to_scene = true
+script = ExtResource("5_pd0eb")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(12, 12)
+metadata/_custom_type_script = "uid://bk3ooiyqodi7d"
+
+[sub_resource type="Resource" id="Resource_odxpj"]
+script = ExtResource("3_da3we")
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[sub_resource type="Resource" id="Resource_da3we"]
+resource_local_to_scene = true
+script = ExtResource("5_pd0eb")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(12, 12)
+metadata/_custom_type_script = "uid://bk3ooiyqodi7d"
+
+[sub_resource type="Resource" id="Resource_5p83x"]
+resource_local_to_scene = true
+script = ExtResource("5_pd0eb")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(108, 12)
+metadata/_custom_type_script = "uid://bk3ooiyqodi7d"
+
+[sub_resource type="Resource" id="Resource_pd0eb"]
+script = ExtResource("3_da3we")
+coord = Vector2i(-1, 0)
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[node name="Relay" type="Control" unique_id=1073267558]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 120.0
+offset_bottom = 120.0
+script = SubResource("GDScript_dr7d2")
+sockets = Dictionary[ExtResource("2_odxpj"), ExtResource("3_da3we")]({
+SubResource("Resource_q4mu7"): SubResource("Resource_xvqmy"),
+SubResource("Resource_gdkeg"): SubResource("Resource_odxpj"),
+SubResource("Resource_da3we"): SubResource("Resource_odxpj"),
+SubResource("Resource_5p83x"): SubResource("Resource_pd0eb")
+})
+metadata/_custom_type_script = "uid://dxbdnxmvfy5cw"

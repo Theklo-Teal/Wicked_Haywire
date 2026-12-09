@@ -58,14 +58,20 @@ func read_array(start := 0, stop := 1) -> Array[bool]:
 #NOTE `Write` filter are intended to update this BitData's data, according to
 # values in other formats that were given.
 
+func write_bool(val:bool, digit:int=0):
+	drvn |= 1 << digit
+	if val:
+		data |= 1 << digit
+	else:
+		data &= drvn ^ (1 << digit)
+
 func write_int(val:int, driven:int=-1):
 	if driven < 0:
 		driven = Electronics.msb_bit_mask(val)
 	data = val
 	drvn = driven
 
-func write_bool(bools:Array, digit_from:int=0):
-	bools.reverse()
+func write_array(bools:Array, digit_from:int=0):
 	var driven : int = 0
 	var bits : int = 0
 	for i in range(bools.size()):

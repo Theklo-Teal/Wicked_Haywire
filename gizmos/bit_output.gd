@@ -20,8 +20,8 @@ func draw(chart:Flowchart, canvas:Control, where:Vector2):
 	var sqr_wid = radius * 1.4142  # (Square-root of 2)
 	canvas.draw_rect(Rect2(-Vector2(0.5, 0.5) * sqr_wid + where, Vector2.ONE * sqr_wid), color, pressed and show_state, thick)
 
-#func _write(pack:BitData):
-	#var mask = Electronics.msb_bit_mask(pack.drvn)
-	#if pressed:
-		#pack.data = pack.data ^ mask
-	#return pack
+func _write(pack:BitData):
+	var mask = Electronics.msb_bit_mask(pack.drvn)
+	if pressed:
+		pack.data = Electronics.invert_max(pack.data, mask)
+	return pack

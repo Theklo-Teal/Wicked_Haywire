@@ -280,18 +280,24 @@ func _on_flowchart_mode_changed(chart:Flowchart, mode:Flowchart.Mode):
 				each.show()
 
 
-## Make this panel cover an area of the size according to given coordinate.
+## Make this panel cover an area of the size according to given coordinate. [br]
+## If zero, just snap current size to the grid.[br]
+## Negative values offset to the opposite direction.
 func set_grid_area(x:float=0.0, y:float=0.0):
-	# Make it snap to grid from current size.
-	# The decimal part of the number provides an offset from the grid cells.
-	if x >= 0 and x < 1:
-		x = round(inverse_lerp(0, _snap, size.x)) + x
-	if y >= 0 and y < 1:
-		y = round(inverse_lerp(0, _snap, size.y)) + y
 	
-	# Don't change the current size if inputs are negative.
-	if x > 0:
-		size.x = x * _snap
-	if y > 0:
-		size.y = y * _snap
+	#NOTE The decimal part of the number provides an offset from the grid cells.
+	var deci = Vector2((floori(x) - x), (floori(y) - y))
 	
+	if x == 0:
+		custom_minimum_size.x = snappedf(size.x, _snap) + deci.x
+		size.x = custom_minimum_size.x
+	else:
+		custom_minimum_size.x = snappedf(abs(x), _snap) + deci.x
+		size.x = custom_minimum_size.x
+	
+	if y == 0:
+		custom_minimum_size.y = snappedf(size.y, _snap) + deci.y
+		size.y = custom_minimum_size.y
+	else:
+		custom_minimum_size.y = snappedf(abs(y), _snap) + deci.y
+		size.y = custom_minimum_size.y

@@ -12,7 +12,7 @@ Gizmo ideas:
 		_Bundle - Taps bits from a bus into separate lines.
 		_Constant - A binary number that doesn't change. Can also be set to produce pull-up/pull-down effect.
 		_Gate - Combines Diode, Hi-Z Buffer and can also be a NOT gate
-		_Maestro - A synchronization clock.
+		_Metronome - A synchronization clock.
 		Relay - Switches between two network ports depending on a control signal.
 		Monostable - A pulse flips output, which then returns after a set time.
 		Random Number - A box that outputs a random number when updated. It has inputs for supplying a seed and resetting state.

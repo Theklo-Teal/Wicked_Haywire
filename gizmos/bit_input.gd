@@ -36,13 +36,13 @@ func draw(chart:Flowchart, canvas:Control, where:Vector2):
 		#polyline = Geometry2D.offset_polyline(polyline, radius,Geometry2D.JOIN_SQUARE)
 		canvas.draw_polyline(polyline + [polyline[0]], color, thick)
 
-#func _read(pack:BitData):
-	#var mask = Electronics.msb_bit_mask(pack.data)
-	#if pressed:
-		#pack.data = Electronics.invert_max(pack.data, mask )
+func _read(pack:BitData):
+	var mask = Electronics.msb_bit_mask(pack.drvn)
+	if pressed:
+		pack.data = Electronics.invert_max(pack.data, mask)
 	#match modifier:
 		#PULL_UP:
 			#pack.up = mask
 		#PULL_DN:
 			#pack.down = mask
-	#return pack
+	return pack

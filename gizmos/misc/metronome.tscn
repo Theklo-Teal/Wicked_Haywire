@@ -1,0 +1,154 @@
+[gd_scene format=3 uid="uid://cwkpy2vdcgy1e"]
+
+[ext_resource type="Script" uid="uid://cahk5d7leufgx" path="res://modules/Flowchart/Joints/button_socket.gd" id="2_hm16t"]
+[ext_resource type="Script" uid="uid://dixllb5r68rvk" path="res://modules/Flowchart/Gizmos/gizmo_cluster.gd" id="3_mduha"]
+[ext_resource type="Script" uid="uid://0nsdyckus4cq" path="res://gizmos/bit_output.gd" id="4_6f1rj"]
+
+[sub_resource type="GDScript" id="GDScript_hm16t"]
+script/source = "@tool
+extends Electronics
+
+static func toybox_included() -> bool:
+	return true
+
+var sock : BitOutput
+
+func _ready() -> void:
+	#TODO add `sockets`.
+	#TODO add `description`
+	#TODO set `options`
+	#TODO set `dwell` and `delay`
+	
+	sock = sockets.keys()[0]
+	period = %High.value + %Low.value
+
+var period : int
+
+## This is always called when the network updates state.
+func _sim_update(network:FlowchartNetwork):
+	var elapse = network.jiffies % period
+	%progress.value = elapse / %High.value * 100
+	var rise = elapse < %High.value
+	sock.write(rise, \"bool\")
+
+
+func _on_high_value_changed(_value: float) -> void:
+	period = %High.value + %Low.value
+
+func _on_low_value_changed(_value: float) -> void:
+	period = %High.value + %Low.value
+
+
+func _update_layout():
+	match facing:
+		FACE.EAST:
+			pass
+		FACE.WEST:
+			pass
+		FACE.SOUTH:
+			pass
+		FACE.NORTH:
+			pass
+		FACE.HORIZ:
+			pass
+		FACE.VERTI:
+			pass
+"
+
+[sub_resource type="Resource" id="Resource_mga0l"]
+resource_local_to_scene = true
+script = ExtResource("4_6f1rj")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(156, 36)
+metadata/_custom_type_script = "uid://0nsdyckus4cq"
+
+[sub_resource type="Resource" id="Resource_abo3i"]
+script = ExtResource("3_mduha")
+coord = Vector2i(-1, 1)
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[node name="Metronome" type="Control" unique_id=823315668]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 168.0
+offset_bottom = 72.0
+script = SubResource("GDScript_hm16t")
+sockets = Dictionary[ExtResource("2_hm16t"), ExtResource("3_mduha")]({
+SubResource("Resource_mga0l"): SubResource("Resource_abo3i")
+})
+metadata/_custom_type_script = "uid://dxbdnxmvfy5cw"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=556590757]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="progress" type="ProgressBar" parent="HBoxContainer" unique_id=604529749]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+show_percentage = false
+
+[node name="GridContainer" type="GridContainer" parent="HBoxContainer/progress" unique_id=443314000]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -33.0
+offset_bottom = 33.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+columns = 2
+
+[node name="Label" type="Label" parent="HBoxContainer/progress/GridContainer" unique_id=1803364526]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "High: "
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="High" type="SpinBox" parent="HBoxContainer/progress/GridContainer" unique_id=800177701]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+min_value = 1.0
+value = 12.0
+allow_greater = true
+suffix = "Jiffy"
+
+[node name="Label2" type="Label" parent="HBoxContainer/progress/GridContainer" unique_id=1695019060]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Low: "
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Low" type="SpinBox" parent="HBoxContainer/progress/GridContainer" unique_id=862552775]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+min_value = 1.0
+value = 12.0
+allow_greater = true
+suffix = "Jiffy"
+
+[node name="Spacer" type="Control" parent="HBoxContainer" unique_id=622037415]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[connection signal="value_changed" from="HBoxContainer/progress/GridContainer/High" to="." method="_on_high_value_changed"]
+[connection signal="value_changed" from="HBoxContainer/progress/GridContainer/Low" to="." method="_on_low_value_changed"]

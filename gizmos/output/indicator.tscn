@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" uid="uid://cahk5d7leufgx" path="res://modules/Flowchart/Joints/button_socket.gd" id="1_hsxux"]
 [ext_resource type="Script" uid="uid://dixllb5r68rvk" path="res://modules/Flowchart/Gizmos/gizmo_cluster.gd" id="2_b5ldk"]
-[ext_resource type="Script" uid="uid://cvcm4bskckdtj" path="res://gizmos/bit_input.gd" id="3_hsxux"]
+[ext_resource type="Script" uid="uid://cvcm4bskckdtj" path="res://gizmos/bit_input.gd" id="3_q77ae"]
 
-[sub_resource type="GDScript" id="GDScript_sgepi"]
+[sub_resource type="GDScript" id="GDScript_oj0cb"]
 script/source = "@tool
 extends Electronics
 
@@ -14,10 +14,17 @@ static func toybox_included() -> bool:
 var bitwidth : int = 1 :
 	set(val):
 		bitwidth = clamp(val, 1, 32)
-		set_grid_area(bitwidth, 3)
+		set_grid_area(bitwidth * _snap, _snap * 3)
 		update_layout()
-	
-var sock : BitInput
+
+func _on_add_pressed() -> void:
+	bitwidth += 1
+func _on_rem_pressed() -> void:
+	bitwidth -= 1
+
+
+var sock :  BitInput
+
 func _ready() -> void:
 	#TODO add `sockets`.
 	#TODO add `description`
@@ -26,7 +33,6 @@ func _ready() -> void:
 	
 	
 	sock = sockets.keys()[0]
-	pass
 
 func _update_layout():
 	match facing:
@@ -43,23 +49,16 @@ func _update_layout():
 		FACE.VERTI:
 			pass
 
-
 ## This is always called when the network updates state.
 func _sim_update(_network:FlowchartNetwork):
-	var state = sock.read(\"array\", 0, bitwidth)
 	for i in range(bitwidth):
-		panels[Vector4(i, 0, i + 0.9, 2)] = int(state[i])
+		panels[Vector4(i, 0, 1 + i, 2)] = int(sock.read(\"bool\", i))
 	queue_redraw()
-
-func _on_add_pressed() -> void:
-	bitwidth += 1
-func _on_rem_pressed() -> void:
-	bitwidth -= 1
 "
 
 [sub_resource type="Resource" id="Resource_n33tt"]
 resource_local_to_scene = true
-script = ExtResource("3_hsxux")
+script = ExtResource("3_q77ae")
 port_class = &"BitPort"
 accepted_port = Array[StringName]([&"BitPort"])
 refuse_port = Array[StringName]([])
@@ -68,68 +67,68 @@ coord = Vector2i(0, 0)
 position = Vector2(12, 60)
 metadata/_custom_type_script = "uid://cvcm4bskckdtj"
 
-[sub_resource type="Resource" id="Resource_oj0cb"]
+[sub_resource type="Resource" id="Resource_3ohfj"]
 script = ExtResource("2_b5ldk")
 coord = Vector2i(0, -1)
 metadata/_custom_type_script = "uid://dixllb5r68rvk"
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_n33tt"]
-bg_color = Color(0.48127353, 7.099286e-07, 2.4065375e-07, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oj0cb"]
+bg_color = Color(0.59, 0, 0, 1)
 border_width_right = 12
 border_width_bottom = 12
-border_color = Color(0.2, 0, 0, 1)
+border_color = Color(0.39, 0, 0, 1)
 border_blend = true
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3ohfj"]
-bg_color = Color(0.1361045, 0.57178265, 0, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1t6a0"]
+bg_color = Color(0.05519999, 0.69, 0.097519964, 1)
 border_width_right = 12
 border_width_bottom = 12
-border_color = Color(0.37079227, 0.75319856, 0.32078657, 1)
+border_color = Color(0, 1, 0.01666665, 1)
 border_blend = true
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[node name="Indicator" type="Control" unique_id=639752693 node_paths=PackedStringArray("poke_locked", "hide_locked")]
-custom_minimum_size = Vector2(72, 24)
+[node name="Indicator" type="Control" unique_id=704960560 node_paths=PackedStringArray("poke_locked", "hide_locked")]
+custom_minimum_size = Vector2(24, 72)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 72.0
+offset_right = 24.0
 offset_bottom = 72.0
-script = SubResource("GDScript_sgepi")
+script = SubResource("GDScript_oj0cb")
 sockets = Dictionary[ExtResource("1_hsxux"), ExtResource("2_b5ldk")]({
-SubResource("Resource_n33tt"): SubResource("Resource_oj0cb")
+SubResource("Resource_n33tt"): SubResource("Resource_3ohfj")
 })
-poke_locked = [NodePath("width_ctrl")]
-hide_locked = [NodePath("width_ctrl")]
-panelstyle = Array[StyleBox]([SubResource("StyleBoxFlat_n33tt"), SubResource("StyleBoxFlat_3ohfj")])
+poke_locked = [NodePath("VBoxContainer")]
+hide_locked = [NodePath("VBoxContainer")]
+panelstyle = Array[StyleBox]([SubResource("StyleBoxFlat_oj0cb"), SubResource("StyleBoxFlat_1t6a0")])
 metadata/_custom_type_script = "uid://dxbdnxmvfy5cw"
 
-[node name="width_ctrl" type="VBoxContainer" parent="." unique_id=1460409365]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1288146560]
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = -20.0
+offset_left = -21.0
 offset_top = -33.0
-offset_right = -2.0
+offset_right = -3.0
 offset_bottom = 33.0
 grow_vertical = 2
 
-[node name="Add" type="Button" parent="width_ctrl" unique_id=20067042]
+[node name="Add" type="Button" parent="VBoxContainer" unique_id=251782241]
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "+"
 
-[node name="Rem" type="Button" parent="width_ctrl" unique_id=1411411038]
+[node name="Rem" type="Button" parent="VBoxContainer" unique_id=317812019]
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "-"
 
-[connection signal="pressed" from="width_ctrl/Add" to="." method="_on_add_pressed"]
-[connection signal="pressed" from="width_ctrl/Rem" to="." method="_on_rem_pressed"]
+[connection signal="pressed" from="VBoxContainer/Add" to="." method="_on_add_pressed"]
+[connection signal="pressed" from="VBoxContainer/Rem" to="." method="_on_rem_pressed"]
