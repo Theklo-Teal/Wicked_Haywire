@@ -1,0 +1,178 @@
+[gd_scene format=3 uid="uid://cr3dv1711j0vn"]
+
+[ext_resource type="Script" uid="uid://cahk5d7leufgx" path="res://modules/Flowchart/Joints/button_socket.gd" id="1_6glgn"]
+[ext_resource type="Script" uid="uid://dixllb5r68rvk" path="res://modules/Flowchart/Gizmos/gizmo_cluster.gd" id="2_etrsf"]
+[ext_resource type="Script" uid="uid://cvcm4bskckdtj" path="res://gizmos/bit_input.gd" id="3_4ibx4"]
+[ext_resource type="Script" uid="uid://0nsdyckus4cq" path="res://gizmos/bit_output.gd" id="4_3lyxh"]
+
+[sub_resource type="GDScript" id="GDScript_yvmhn"]
+script/source = "@tool
+extends Electronics
+
+static func toybox_included() -> bool:
+	return true
+
+var state : bool
+
+var inset : BitInput
+var reset : BitInput
+var posi : BitOutput
+var nega : BitOutput
+
+func _ready() -> void:
+	#TODO add `sockets`.
+	#TODO add `description`
+	#TODO set `options`
+	#TODO set `dwell` and `delay`
+	
+	
+	inset = sockets.keys()[0]
+	reset = sockets.keys()[1]
+	posi = sockets.keys()[2]
+	nega = sockets.keys()[3]
+	reset.coord.y = 2
+	nega.coord.y = 2
+
+
+func _entered_sim(_network:FlowchartNetwork):
+	pass
+
+## This is always called when the network updates state.
+func _sim_update(_network:FlowchartNetwork):
+	if inset.read(\"bool\") and reset.read(\"bool\"):
+		state = not state
+
+## This is called at the networks update state, but only if something about a
+## owned socket has changed.
+func _edge_triggered(socket: BitInput, rising:int, _falling:int):
+	if rising & 1 == 1:
+		if socket == reset:
+			state = false
+		elif socket == inset:
+			state = true
+
+
+func _update_layout():
+	match facing:
+		FACE.EAST:
+			pass
+		FACE.WEST:
+			pass
+		FACE.SOUTH:
+			pass
+		FACE.NORTH:
+			pass
+		FACE.HORIZ:
+			pass
+		FACE.VERTI:
+			pass
+"
+
+[sub_resource type="Resource" id="Resource_hiati"]
+resource_local_to_scene = true
+script = ExtResource("3_4ibx4")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(12, 12)
+metadata/_custom_type_script = "uid://cvcm4bskckdtj"
+
+[sub_resource type="Resource" id="Resource_noleu"]
+script = ExtResource("2_etrsf")
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[sub_resource type="Resource" id="Resource_yvmhn"]
+resource_local_to_scene = true
+script = ExtResource("3_4ibx4")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(12, 12)
+metadata/_custom_type_script = "uid://cvcm4bskckdtj"
+
+[sub_resource type="Resource" id="Resource_6glgn"]
+resource_local_to_scene = true
+script = ExtResource("4_3lyxh")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(84, 12)
+metadata/_custom_type_script = "uid://0nsdyckus4cq"
+
+[sub_resource type="Resource" id="Resource_etrsf"]
+script = ExtResource("2_etrsf")
+coord = Vector2i(-1, 0)
+metadata/_custom_type_script = "uid://dixllb5r68rvk"
+
+[sub_resource type="Resource" id="Resource_4ibx4"]
+resource_local_to_scene = true
+script = ExtResource("4_3lyxh")
+port_class = &"BitPort"
+accepted_port = Array[StringName]([&"BitPort"])
+refuse_port = Array[StringName]([])
+layer = 0
+coord = Vector2i(0, 0)
+position = Vector2(84, 12)
+metadata/_custom_type_script = "uid://0nsdyckus4cq"
+
+[node name="Bistable" type="Control" unique_id=1727039782]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 96.0
+offset_bottom = 72.0
+script = SubResource("GDScript_yvmhn")
+description = "A basic memory unit you can store both high and low. If you try doing both, it will oscillate from race conditions."
+sockets = Dictionary[ExtResource("1_6glgn"), ExtResource("2_etrsf")]({
+SubResource("Resource_hiati"): SubResource("Resource_noleu"),
+SubResource("Resource_yvmhn"): SubResource("Resource_noleu"),
+SubResource("Resource_6glgn"): SubResource("Resource_etrsf"),
+SubResource("Resource_4ibx4"): SubResource("Resource_etrsf")
+})
+show_grid = true
+metadata/_custom_type_script = "uid://dxbdnxmvfy5cw"
+
+[node name="Label" type="Label" parent="." unique_id=1174120426]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+text = "Set"
+
+[node name="Label2" type="Label" parent="." unique_id=1387035208]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -23.0
+offset_right = 40.0
+grow_vertical = 0
+text = "Rst"
+
+[node name="Label3" type="Label" parent="." unique_id=1425688852]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -13.0
+offset_bottom = 23.0
+grow_horizontal = 0
+text = "Q"
+
+[node name="Label4" type="Label" parent="." unique_id=380577898]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -17.0
+offset_top = -23.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "!Q"
